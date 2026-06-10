@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+<meta charset="utf-8">
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #17130F; --bg-a: #17130F;
+    --surface: #201A15; --line: #2E2620;
+    --text: #F2EDE6; --muted: #8C8377;
+    --ok: #D97757; --warn: #E0A458; --danger: #D14B3F;
+    --track: #2E2620; --blur: none;
+  }
+  [data-theme="light"] {
+    --bg: #FAF7F2; --bg-a: #FAF7F2;
+    --surface: #FFFFFF; --line: #E4DDD2;
+    --text: #2A241D; --muted: #93897B;
+    --ok: #C96442; --warn: #C08A2E; --danger: #BE3D31;
+    --track: #EAE3D8; --blur: none;
+  }
+  [data-theme="transparent"] {
+    --bg: #17130F; --bg-a: rgba(23,19,15,.72);
+    --surface: rgba(40,33,27,.6); --line: rgba(255,255,255,.09);
+    --text: #F2EDE6; --muted: #A39888;
+    --ok: #D97757; --warn: #E0A458; --danger: #D14B3F;
+    --track: rgba(255,255,255,.1); --blur: blur(14px);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: transparent; height: 100%; }
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--text); user-select: none; -webkit-user-select: none; }
+
+  .card {
+    background: var(--bg-a); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    border: 1px solid var(--line); border-radius: 16px;
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    position: relative;
+  }
+
+  /* header */
+  .drag { -webkit-app-region: drag; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--ok); flex-shrink: 0; }
+  .title { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; }
+  .hbtn { -webkit-app-region: no-drag; background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 2px 5px; border-radius: 6px; line-height: 1; }
+  .hbtn:hover { color: var(--text); background: var(--surface); }
+
+  /* scrolling body */
+  .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+  .scroll::-webkit-scrollbar { width: 4px; }
+  .scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+
+  /* session ring */
+  .session { display: flex; flex-direction: column; align-items: center; padding: 14px 0 4px; }
+  .ring { position: relative; width: 132px; height: 132px; }
+  .ring svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring .pct { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .pct .num { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .pct .lbl { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 1px; }
+  .resets { font-size: 11px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .resets b { color: var(--text); font-weight: 600; }
+
+  /* analytics */
+  .stats { display: flex; gap: 8px; padding: 10px 14px 0; }
+  .stat { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .stat .k { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .stat .v { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* chart */
+  .chartbox { padding: 12px 14px 0; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .chart-title { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .tabs { display: flex; gap: 4px; }
+  .tab { font-size: 10px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  .tab.active { color: var(--text); border-color: var(--ok); }
+  .chart { height: 76px; display: flex; align-items: flex-end; gap: 1px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .chart .b { flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: var(--ok); }
+  .chart .empty { width: 100%; align-self: center; text-align: center; font-size: 10.5px; color: var(--muted); line-height: 1.5; padding: 0 10px; }
+  .chart-x { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* weekly rows */
+  .rows { padding: 12px 14px 8px; }
+  .row { margin-bottom: 11px; }
+  .row .top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
+  .row .name { font-weight: 500; }
+  .row .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { height: 5px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; transition: width .4s ease; }
+  .row .sub { font-size: 9.5px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  /* footer — tight */
+  .foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 10px; color: var(--muted); flex-shrink: 0; }
+  .refresh { background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 2px 5px; border-radius: 6px; }
+  .refresh:hover { color: var(--ok); }
+  .refresh.spin { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .err { padding: 14px; font-size: 11.5px; color: var(--warn); line-height: 1.5; }
+
+  /* settings panel */
+  .panel {
+    position: absolute; inset: 0; background: var(--bg-a); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    border-radius: 16px; padding: 14px; display: none; flex-direction: column; gap: 14px; z-index: 10; overflow-y: auto;
+  }
+  .panel.open { display: flex; }
+  .panel h2 { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .group .glbl { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  .themes { display: flex; gap: 6px; }
+  .theme-chip { flex: 1; padding: 7px 0; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 11px; cursor: pointer; text-align: center; }
+  .theme-chip.active { border-color: var(--ok); color: var(--ok); font-weight: 600; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12px; cursor: pointer; }
+  .toggle:last-child { border-bottom: none; }
+  .sw { width: 32px; height: 18px; border-radius: 99px; background: var(--track); position: relative; transition: background .2s; flex-shrink: 0; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: all .2s; }
+  .toggle.on .sw { background: var(--ok); }
+  .toggle.on .sw::after { left: 16px; background: #fff; }
+  .hint { font-size: 10px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="drag">
+    <div class="dot"></div>
+    <div class="title">Claude usage <span id="plan"></span></div>
+    <button class="hbtn" id="settingsBtn" title="Settings">⚙</button>
+    <button class="hbtn" id="minBtn" title="Minimise">–</button>
+    <button class="hbtn" id="closeBtn" title="Hide to tray">✕</button>
+  </div>
+
+  <div class="scroll" id="content"></div>
+
+  <div class="foot">
+    <span id="updated">—</span>
+    <button class="refresh" id="refreshBtn" title="Refresh">⟳</button>
+  </div>
+
+  <div class="panel" id="panel">
+    <h2>Settings <button class="hbtn" id="panelClose">✕</button></h2>
+    <div class="group">
+      <div class="glbl">Theme</div>
+      <div class="themes">
+        <button class="theme-chip" data-th="dark">Dark</button>
+        <button class="theme-chip" data-th="light">Light</button>
+        <button class="theme-chip" data-th="transparent">Glass</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glbl">Views</div>
+      <div class="toggle" data-key="showGraph"><span>Usage graph</span><span class="sw"></span></div>
+      <div class="toggle" data-key="showAnalytics"><span>Burn rate &amp; projection</span><span class="sw"></span></div>
+      <div class="toggle" data-key="showWeekly"><span>Weekly breakdown</span><span class="sw"></span></div>
+      <div class="toggle" data-key="alwaysOnTop"><span>Always on top</span><span class="sw"></span></div>
+      <div class="toggle" data-key="launchAtStartup"><span>Launch at startup</span><span class="sw"></span></div>
+    </div>
+    <div class="hint">Drag any edge to resize — size and position are remembered. Two history sources: the <b>7d %</b> chart builds from samples taken every 5 min while the widget runs (Anthropic only serves live percentages), while the <b>Tokens</b> chart is backfilled from Claude Code's local logs, so it shows the full last week immediately — but only covers Claude Code on this device, not web or mobile chats.</div>
+  </div>
+</div>
+
+<script>
+  const R = 56, C = 2 * Math.PI * R;
+  let S = { theme: 'dark', showGraph: true, showAnalytics: true, showWeekly: true, alwaysOnTop: false };
+  let lastData = null;
+  let chartMode = 'session'; // session | week
+
+  const colorFor = p => p >= 85 ? 'var(--danger)' : p >= 60 ? 'var(--warn)' : 'var(--ok)';
+
+  function fmtCountdown(iso) {
+    const ms = new Date(iso) - Date.now();
+    if (ms <= 0) return 'resetting…';
+    const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4);
+    if (h >= 24) return `${Math.floor(h / 24)}d ${h % 24}h`;
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  }
+  const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const fmtDay = t => new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric' });
+  const fmtTok = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
+
+  function sessionTokens(tokenHistory, usage) {
+    if (!tokenHistory || !tokenHistory.length) return null;
+    const resetAt = usage && usage.five_hour && usage.five_hour.resets_at ? new Date(usage.five_hour.resets_at).getTime() : null;
+    const ws = resetAt ? resetAt - 5 * 3.6e6 : Date.now() - 5 * 3.6e6;
+    const inWin = tokenHistory.filter(b => b.t >= ws);
+    if (!inWin.length) return null;
+    const sum = k => inWin.reduce((a, b) => a + (b[k] || 0), 0);
+    const tin = sum('in'), tout = sum('out'), tcr = sum('cr'), tcw = sum('cw');
+    const hrs = Math.max(0.25, (Date.now() - inWin[0].t) / 3.6e6);
+    return { tin, tout, tcr, tcw, total: tin + tout, perHr: (tin + tout) / hrs };
+  }
+
+  // ---- analytics ----
+  function sessionSamples(history, usage) {
+    if (!history) return [];
+    const resetAt = usage && usage.five_hour && usage.five_hour.resets_at ? new Date(usage.five_hour.resets_at).getTime() : null;
+    const windowStart = resetAt ? resetAt - 5 * 3.6e6 : Date.now() - 5 * 3.6e6;
+    return history.filter(s => s.t >= windowStart && s.fh != null);
+  }
+
+  function analytics(history, usage) {
+    const pts = sessionSamples(history, usage);
+    if (pts.length < 2) return null;
+    const a = pts[0], b = pts[pts.length - 1];
+    const hrs = (b.t - a.t) / 3.6e6;
+    if (hrs < 0.05) return null;
+    const rate = (b.fh - a.fh) / hrs; // %/hr
+    let proj = null, beatsReset = null;
+    if (rate > 0.1) {
+      const hitAt = b.t + ((100 - b.fh) / rate) * 3.6e6;
+      const resetAt = usage.five_hour && usage.five_hour.resets_at ? new Date(usage.five_hour.resets_at).getTime() : null;
+      proj = hitAt;
+      beatsReset = resetAt ? hitAt < resetAt : null;
+    }
+    return { rate, proj, beatsReset };
+  }
+
+  // ---- chart ----
+  function chartHTML(history, usage, tokenHistory) {
+    let pts, xl, xr, label, isTok = false;
+    if (chartMode === 'session') {
+      pts = sessionSamples(history, usage).map(s => ({ t: s.t, v: s.fh }));
+      label = 'Session · last 5h';
+    } else if (chartMode === 'tokens') {
+      // last 7 days of Claude Code tokens (this device), 2h slots
+      isTok = true;
+      const now = Date.now(), span = 7 * 24 * 3.6e6, slot = 2 * 3.6e6;
+      const buckets = new Map();
+      (tokenHistory || []).filter(b => now - b.t < span).forEach(b => {
+        const k = Math.floor(b.t / slot);
+        buckets.set(k, (buckets.get(k) || 0) + b.in + b.out);
+      });
+      pts = [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([k, v]) => ({ t: k * slot, v }));
+      label = 'Tokens · 7d · Claude Code';
+    } else {
+      // bucket last 7 days into 2h slots, max seven_day value per slot
+      const now = Date.now(), span = 7 * 24 * 3.6e6, slot = 2 * 3.6e6;
+      const buckets = new Map();
+      (history || []).filter(s => now - s.t < span && s.sd != null).forEach(s => {
+        const k = Math.floor(s.t / slot);
+        buckets.set(k, Math.max(buckets.get(k) || 0, s.sd));
+      });
+      pts = [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([k, v]) => ({ t: k * slot, v }));
+      label = 'Weekly % · last 7d';
+    }
+
+    let bars;
+    if (!pts.length) {
+      bars = `<div class="empty">${isTok
+        ? 'No Claude Code activity found in the last week on this device.'
+        : 'Collecting samples — the chart fills in as the widget runs (one point every 5 min).'}</div>`;
+      xl = xr = '';
+    } else if (isTok) {
+      const max = Math.max(...pts.map(p => p.v));
+      bars = pts.map(p =>
+        `<div class="b" title="${fmtTok(p.v)} tokens · ${fmtDay(p.t)} ${fmtTime(p.t)}" style="height:${Math.max(3, (p.v / max) * 100)}%;background:var(--ok)"></div>`
+      ).join('');
+      xl = fmtDay(pts[0].t);
+      xr = 'now';
+    } else {
+      bars = pts.map(p =>
+        `<div class="b" title="${Math.round(p.v)}% at ${fmtTime(p.t)}" style="height:${Math.max(3, p.v)}%;background:${colorFor(p.v)}"></div>`
+      ).join('');
+      xl = fmtTime(pts[0].t);
+      xr = fmtTime(pts[pts.length - 1].t);
+    }
+
+    return `<div class="chartbox">
+      <div class="chart-head">
+        <span class="chart-title">${label}</span>
+        <div class="tabs">
+          <button class="tab ${chartMode === 'session' ? 'active' : ''}" data-mode="session">5h</button>
+          <button class="tab ${chartMode === 'week' ? 'active' : ''}" data-mode="week">7d %</button>
+          <button class="tab ${chartMode === 'tokens' ? 'active' : ''}" data-mode="tokens">Tokens</button>
+        </div>
+      </div>
+      <div class="chart">${bars}</div>
+      <div class="chart-x"><span>${xl}</span><span>${xr}</span></div>
+    </div>`;
+  }
+
+  function row(name, item) {
+    if (!item || item.utilization == null) return '';
+    const p = Math.min(100, Math.round(item.utilization));
+    return `<div class="row">
+      <div class="top"><span class="name">${name}</span><span class="val">${p}% used</span></div>
+      <div class="bar"><i style="width:${p}%;background:${colorFor(p)}"></i></div>
+      ${item.resets_at ? `<div class="sub">Resets in <span data-reset="${item.resets_at}">${fmtCountdown(item.resets_at)}</span></div>` : ''}
+    </div>`;
+  }
+
+  function render(data) {
+    if (data) lastData = data;
+    data = lastData;
+    if (!data) return;
+
+    document.getElementById('updated').textContent =
+      data.fetchedAt ? 'Updated ' + fmtTime(data.fetchedAt) + (data.error ? ' · stale' : '') : '—';
+
+    const el = document.getElementById('content');
+    if (data.error && !data.usage) { el.innerHTML = `<div class="err">${data.error}</div>`; return; }
+
+    const u = data.usage || {};
+    const s = u.five_hour;
+    const sp = s ? Math.min(100, Math.round(s.utilization)) : 0;
+
+    let html = `<div class="session">
+      <div class="ring">
+        <svg viewBox="0 0 132 132">
+          <circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--track)" stroke-width="8"/>
+          <circle cx="66" cy="66" r="${R}" fill="none" stroke="${colorFor(sp)}" stroke-width="8"
+                  stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - sp / 100)}"/>
+        </svg>
+        <div class="pct"><span class="num">${s ? sp + '%' : '–'}</span><span class="lbl">Session</span></div>
+      </div>
+      ${s && s.resets_at ? `<div class="resets">Resets in <b data-reset="${s.resets_at}">${fmtCountdown(s.resets_at)}</b></div>` : ''}
+    </div>`;
+
+    if (S.showAnalytics) {
+      const a = analytics(data.history, u);
+      html += `<div class="stats">
+        <div class="stat"><div class="k">Burn rate</div><div class="v">${a ? a.rate.toFixed(1) + '%/hr' : '—'}</div></div>
+        <div class="stat"><div class="k">At this pace</div><div class="v" style="${a && a.beatsReset ? 'color:var(--danger)' : ''}">${
+          a && a.proj ? (a.beatsReset ? 'Limit ' + fmtTime(a.proj) : 'Resets first ✓') : (a ? 'Resets first ✓' : '—')
+        }</div></div>
+      </div>`;
+      const tk = sessionTokens(data.tokenHistory, u);
+      if (tk) {
+        html += `<div class="stats" title="Claude Code on this device only — web/mobile chats count toward the % but aren't in local logs. Cache reads: ${fmtTok(tk.tcr)}">
+          <div class="stat"><div class="k">Tokens · 5h · CC</div><div class="v">${fmtTok(tk.total)} <span style="color:var(--muted);font-weight:400;font-size:10px">(${fmtTok(tk.tin)} in / ${fmtTok(tk.tout)} out)</span></div></div>
+          <div class="stat"><div class="k">Pace</div><div class="v">${fmtTok(tk.perHr)}/hr</div></div>
+        </div>`;
+      }
+    }
+
+    if (S.showGraph) html += chartHTML(data.history, u, data.tokenHistory);
+
+    if (S.showWeekly) {
+      html += '<div class="rows">';
+      html += row('Weekly · all models', u.seven_day);
+      html += row('Weekly · Sonnet', u.seven_day_sonnet);
+      html += row('Weekly · Opus', u.seven_day_opus);
+      if (u.extra_usage && u.extra_usage.is_enabled) html += row('Extra usage', u.extra_usage);
+      html += '</div>';
+    }
+    el.innerHTML = html;
+
+    el.querySelectorAll('.tab').forEach(b => b.onclick = () => { chartMode = b.dataset.mode; render(); });
+  }
+
+  // ---- settings ----
+  function applySettings() {
+    document.documentElement.dataset.theme = S.theme;
+    document.querySelectorAll('.theme-chip').forEach(c => c.classList.toggle('active', c.dataset.th === S.theme));
+    document.querySelectorAll('.toggle').forEach(t => t.classList.toggle('on', !!S[t.dataset.key]));
+  }
+
+  async function initSettings() {
+    S = { ...S, ...(await window.usageAPI.getSettings()) };
+    applySettings();
+  }
+
+  document.querySelectorAll('.theme-chip').forEach(c => c.onclick = async () => {
+    S.theme = c.dataset.th;
+    applySettings();
+    await window.usageAPI.setSettings({ theme: S.theme });
+  });
+  document.querySelectorAll('.toggle').forEach(t => t.onclick = async () => {
+    const k = t.dataset.key;
+    S[k] = !S[k];
+    applySettings();
+    await window.usageAPI.setSettings({ [k]: S[k] });
+    render();
+  });
+
+  document.getElementById('settingsBtn').onclick = () => document.getElementById('panel').classList.add('open');
+  document.getElementById('panelClose').onclick = () => document.getElementById('panel').classList.remove('open');
+  document.getElementById('minBtn').onclick = () => window.usageAPI.minimize();
+  document.getElementById('closeBtn').onclick = () => window.usageAPI.hide();
+  document.getElementById('refreshBtn').onclick = async function () {
+    this.classList.add('spin');
+    render(await window.usageAPI.refresh());
+    this.classList.remove('spin');
+  };
+
+  setInterval(() => {
+    document.querySelectorAll('[data-reset]').forEach(n => n.textContent = fmtCountdown(n.dataset.reset));
+  }, 30000);
+
+  window.usageAPI.onData(render);
+  initSettings();
+</script>
+</body>
+</html>
